@@ -1,6 +1,6 @@
 # Forma AI — AWS GPU service
 
-This service replaces the Tencent HY API with Microsoft's TRELLIS text-to-3D model running on your own AWS GPU instance.
+This service runs Microsoft's TRELLIS text-to-3D model on your own AWS GPU instance.
 
 ## Model and license
 
