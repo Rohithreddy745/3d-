@@ -98,7 +98,7 @@ def generation_status():
             for model_file in files:
                 model_type = (getattr(model_file, "Type", "") or "").upper()
                 model_url = getattr(model_file, "Url", "") or ""
-                if model_url and (model_type == "GLB" or model_url.lower().split("?")[0].endswith(".glb")):
+                if model_url and model_type not in {"IMAGE", "GIF"}:
                     return jsonify(status="done", glbUrl=model_url)
             return jsonify(error="Tencent HY finished, but did not return a GLB file. Please try again."), 502
 
