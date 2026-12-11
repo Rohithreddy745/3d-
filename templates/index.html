@@ -47,7 +47,7 @@
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
       <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
-      <p class="hint" id="generationNotice" role="status" aria-live="polite">Free draft-quality generation is available. The shared service may queue requests or apply rate limits.</p>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">Free draft-quality generation is available. Create a free three.ws account and add its API key to Render to enable generation. Free requests can queue or be rate-limited.</p>
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
@@ -59,7 +59,7 @@
     </section>
   </div>
 </main>
-<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses a shared free service and may be limited by availability and rate limits.</footer>
+<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses three.ws free draft generation. A free account API key is required; availability and rate limits apply.</footer>
 <script>
   const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
