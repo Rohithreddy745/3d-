@@ -9,7 +9,7 @@ from tencentcloud.common.profile.http_profile import HttpProfile
 from tencentcloud.hunyuan.v20230901 import hunyuan_client, models
 
 app = Flask(__name__)
-MAX_PROMPT_LENGTH = 1024
+MAX_PROMPT_LENGTH = 200
 
 
 def generation_client():
@@ -20,10 +20,10 @@ def generation_client():
 
     cred = credential.Credential(secret_id, secret_key)
     http_profile = HttpProfile()
-    http_profile.endpoint = "hunyuan.intl.tencentcloudapi.com"
+    http_profile.endpoint = "ai3d.tencentcloudapi.com"
     client_profile = ClientProfile()
     client_profile.httpProfile = http_profile
-    region = os.getenv("TENCENTCLOUD_REGION", "ap-singapore").strip() or "ap-singapore"
+    region = os.getenv("TENCENTCLOUD_REGION", "ap-guangzhou").strip() or "ap-singapore"
     return hunyuan_client.HunyuanClient(cred, region, client_profile)
 
 
@@ -62,7 +62,8 @@ def generate_model():
         req.from_json_string(json.dumps({
             "Prompt": prompt,
             "ResultFormat": "GLB",
-            "EnablePBR": True
+            "EnablePBR": True,
+            "ResultFormat": "GLB"
         }))
         result = client.SubmitHunyuanTo3DRapidJob(req)
         if not getattr(result, "JobId", None):
