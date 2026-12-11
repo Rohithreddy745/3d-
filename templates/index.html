@@ -3,148 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forma AI — Free 3D Generator</title>
+  <meta name="theme-color" content="#090b14">
+  <title>Forma AI — Free 3D Studio</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
-    :root { color-scheme: dark; --bg:#080b14; --panel:#111827; --line:#263247; --muted:#9aa8bd; --accent:#8b9cff; }
-    * { box-sizing:border-box }
-    body { margin:0; min-height:100vh; background:radial-gradient(circle at 15% 0%,#202a50 0,transparent 35%),var(--bg); color:#f6f8ff; font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif; }
-    header { max-width:1180px; margin:auto; padding:26px 22px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ffffff12; }
-    .brand { font-weight:800; letter-spacing:.3px; font-size:21px; } .brand span { color:var(--accent) }
-    .pill { border:1px solid #405078; border-radius:999px; padding:6px 12px; color:#c9d3ff; font-size:12px; }
-    main { max-width:1180px; margin:46px auto; padding:0 22px 50px; display:grid; grid-template-columns: minmax(300px,.85fr) minmax(360px,1.15fr); gap:24px; }
-    .panel { background:linear-gradient(160deg,#151e30,#0e1422); border:1px solid var(--line); border-radius:22px; padding:28px; box-shadow:0 22px 65px #0005; }
-    h1 { font-size:clamp(32px,5vw,48px); line-height:1.08; margin:12px 0; letter-spacing:-1.5px; }
-    .sub { color:var(--muted); margin:0 0 26px; }
-    label { display:block; font-weight:650; margin:20px 0 9px; }
-    textarea { width:100%; min-height:145px; resize:vertical; border-radius:14px; border:1px solid #34435c; background:#090f1d; color:white; padding:15px; font:inherit; outline:none; }
-    textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px #8b9cff20; }
-    .examples { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-    .example { border:1px solid #34435c; color:#c4cee0; background:#101a2a; padding:7px 10px; border-radius:999px; cursor:pointer; font-size:12px; }
-    .example:hover { border-color:var(--accent); }
-    button.primary { width:100%; margin-top:20px; border:0; border-radius:13px; padding:14px 18px; background:linear-gradient(100deg,#7187ff,#9c7bff); color:#080b14; font-weight:800; font-size:15px; cursor:pointer; }
-    button:disabled { opacity:.55; cursor:wait; }
-    .note { color:var(--muted); font-size:12px; margin-top:14px; }
-    .viewer-wrap { min-height:490px; display:flex; flex-direction:column; }
-    .viewer-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:14px; }
-    h2 { margin:0; font-size:18px; }
-    model-viewer { width:100%; height:420px; background:radial-gradient(circle,#26344f,#0b1120 70%); border-radius:16px; border:1px solid #263247; }
-    .placeholder { min-height:420px; display:grid; place-items:center; text-align:center; color:#93a2ba; border:1px dashed #3b4a63; border-radius:16px; padding:30px; }
-    .placeholder strong { display:block; color:#dbe4ff; font-size:17px; margin-bottom:7px; }
-    #status { min-height:28px; margin-top:14px; color:#c8d3e8; font-size:13px; white-space:pre-wrap; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-    .actions a { text-decoration:none; border:1px solid #435474; color:#e2e9ff; padding:9px 13px; border-radius:10px; font-size:13px; }
-    .actions a:hover { border-color:var(--accent); }
-    .hidden { display:none !important; }
-    footer { max-width:1180px; margin:0 auto; padding:0 22px 30px; color:#77869d; font-size:12px; }
-    @media(max-width:850px) { main { grid-template-columns:1fr; margin-top:25px; } .viewer-wrap { min-height:0; } model-viewer,.placeholder { height:350px; min-height:350px; } }
+    :root{color-scheme:dark;--bg:#090b14;--panel:#121827;--line:#28344b;--muted:#9ba9c0;--text:#f5f7ff;--accent:#9b8cff;--cyan:#65d9e8}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#292653 0,transparent 35%),radial-gradient(ellipse at 95% 20%,#103044 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif}
+    header{max-width:1240px;margin:auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+    .brand{font-size:22px;font-weight:850;letter-spacing:.5px}.brand span{color:var(--accent)}.tag{border:1px solid #475276;background:#171c31;color:#d9d6ff;padding:6px 11px;border-radius:99px;font-size:11px;font-weight:750;letter-spacing:.08em}
+    main{max-width:1240px;margin:38px auto;padding:0 24px 52px}.hero{margin-bottom:26px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{font-size:clamp(34px,5vw,58px);line-height:1.04;letter-spacing:-.045em;margin:10px 0 12px}.hero p,.muted{color:var(--muted)}.hero p{max-width:720px;margin:0}
+    .layout{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(360px,1.15fr);gap:20px}.card{background:linear-gradient(155deg,#171f31,#101624);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 20px 65px #0004}
+    h2{font-size:18px;margin:0 0 7px}.muted{font-size:13px;margin:0 0 18px}label{display:block;font-weight:700;margin:18px 0 8px}
+    textarea{width:100%;min-height:130px;resize:vertical;border:1px solid #3a4862;border-radius:13px;background:#090f1b;color:white;padding:14px;font:inherit;outline:none}textarea:focus{border-color:var(--accent)}
+    .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{border:1px solid #3a4862;border-radius:99px;padding:7px 10px;background:#111b2b;color:#dce4f6;font-size:12px;cursor:pointer}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;font-size:14px}
+    .primary{background:linear-gradient(100deg,#8d8cff,#72d7e5);color:#090d18}.secondary{background:#1a2436;border:1px solid #3a4862;color:#eaf0ff}.wide{width:100%;margin-top:16px}
+    .steps{display:grid;gap:12px;margin-top:20px}.step{display:flex;gap:11px;align-items:flex-start;color:#c5d0e3;font-size:13px}.num{flex:0 0 25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#29254b;color:#c7c0ff;font-weight:800}
+    .viewer-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.status{font-size:11px;font-weight:800;letter-spacing:.08em;color:#a9f1df;border:1px solid #285b56;border-radius:99px;padding:5px 9px}
+    .empty{min-height:410px;display:grid;place-items:center;text-align:center;border:1px dashed #40506b;border-radius:16px;padding:24px;color:var(--muted);background:radial-gradient(circle at 50% 40%,#263451,#0b1120 72%)}
+    .empty strong{display:block;color:#e5eaff;font-size:17px;margin-bottom:6px}model-viewer{width:100%;height:410px;background:radial-gradient(circle,#293852,#0b1120 75%);border:1px solid #293750;border-radius:16px}
+    .hidden{display:none!important}.upload{display:block;margin-top:16px;padding:13px;border:1px dashed #53627e;border-radius:12px;background:#0c1422;color:#dce6fa;font-size:13px}
+    .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.hint{font-size:12px;color:#8291aa;margin-top:12px}
+    footer{max-width:1240px;margin:auto;padding:0 24px 28px;color:#78879e;font-size:12px}
+    @media(max-width:850px){main{margin-top:25px}.layout{grid-template-columns:1fr}.card{padding:19px}model-viewer,.empty{height:340px;min-height:340px}}
   </style>
 </head>
 <body>
-<header>
-  <div class="brand">FORMA <span>AI</span></div>
-  <div class="pill">FREE 3D GENERATION · DRAFT MODE</div>
-</header>
+<header><div class="brand">FORMA <span>AI</span></div><div class="tag">FREE 3D STUDIO</div></header>
 <main>
-  <section class="panel">
-    <div class="pill">TEXT TO 3D</div>
-    <h1>Turn your idea into a 3D model.</h1>
-    <p class="sub">Describe one object. Forma AI will request a 3D model and show it here when it is ready.</p>
-    <label for="prompt">Describe your 3D object</label>
-    <textarea id="prompt" maxlength="1000" placeholder="Example: A futuristic sports car, glossy metallic blue body, large wheels, studio lighting."></textarea>
-    <div class="examples">
-      <button class="example" type="button" data-prompt="A friendly small robot, white ceramic shell, blue glowing eyes.">Friendly robot</button>
-      <button class="example" type="button" data-prompt="A futuristic sports car, metallic blue body, aerodynamic shape.">Sports car</button>
-      <button class="example" type="button" data-prompt="A red fox sitting upright, stylized realistic fur, full body.">Red fox</button>
-      <button class="example" type="button" data-prompt="A medieval treasure chest, carved oak wood, brass details.">Treasure chest</button>
-    </div>
-    <button class="primary" id="generate">Generate 3D Model</button>
-    <p class="note">Free service availability and generation speed depend on the external provider. Do not enter private or confidential information.</p>
-  </section>
-  <section class="panel viewer-wrap">
-    <div class="viewer-head">
-      <h2>Your 3D result</h2>
-      <span class="pill" id="state">WAITING</span>
-    </div>
-    <div id="empty" class="placeholder"><div><strong>Your model will appear here</strong>Enter a prompt and select Generate 3D Model.</div></div>
-    <model-viewer id="viewer" class="hidden" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" ar></model-viewer>
-    <div id="status" role="status" aria-live="polite"></div>
-    <div class="actions hidden" id="actions">
-      <a id="download" href="#" target="_blank" rel="noopener">Download GLB</a>
-      <a id="openViewer" href="#" target="_blank" rel="noopener">Open 3D model</a>
-    </div>
-  </section>
+  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Use a free hosted open-model demo to generate a 3D asset, then bring its GLB file into Forma AI to inspect and download it.</p></section>
+  <div class="layout">
+    <section class="card">
+      <div class="tag">AI GENERATION</div>
+      <h2 style="margin-top:15px">Describe your model</h2>
+      <p class="muted">Prepare a clear prompt, open the hosted Hunyuan3D demo, generate your model there, and download its GLB file.</p>
+      <label for="prompt">Your 3D prompt</label>
+      <textarea id="prompt" maxlength="1000" placeholder="A small friendly robot with a smooth white shell, rounded arms, blue glowing eyes, and clean product-design details."></textarea>
+      <div class="examples">
+        <button class="chip" data-prompt="A friendly small robot, smooth white ceramic shell, blue glowing eyes, rounded limbs.">Friendly robot</button>
+        <button class="chip" data-prompt="A futuristic sports car, metallic blue body, aerodynamic shape, detailed wheels.">Sports car</button>
+        <button class="chip" data-prompt="A stylized red fox sitting upright, full body, detailed fur, studio asset.">Red fox</button>
+        <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
+      </div>
+      <button class="btn secondary wide" id="copyPrompt" type="button">Copy prompt</button>
+      <a class="btn primary wide" href="https://huggingface.co/spaces/Ktwoailabs/hunyuan3d-2.1-demo" target="_blank" rel="noopener noreferrer">Open free AI 3D generator ↗</a>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><span>Copy your prompt and open the Hunyuan3D community demo.</span></div>
+        <div class="step"><span class="num">2</span><span>Generate the asset and use the demo's file/export control to download a <b>GLB</b> file.</span></div>
+        <div class="step"><span class="num">3</span><span>Return here and upload the GLB to preview it in Forma AI.</span></div>
+      </div>
+      <p class="hint">Free hosted demos can have queues, usage limits, or downtime. Their availability is controlled by the hosting provider. Forma AI does not request payment or store your prompts.</p>
+    </section>
+    <section class="card">
+      <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Upload a generated GLB to view it here.</p></div><span class="status" id="state">READY</span></div>
+      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Generate a model with the free hosted demo, then upload its GLB file below.</div></div>
+      <model-viewer id="viewer" class="hidden" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" ar></model-viewer>
+      <label class="upload" for="modelFile">Choose a 3D model (.glb)<input id="modelFile" type="file" accept=".glb,model/gltf-binary" style="display:block;margin-top:9px;width:100%"></label>
+      <div class="actions hidden" id="actions"><a class="btn secondary" id="download" download="forma-ai-model.glb">Download GLB</a><button class="btn secondary" id="remove" type="button">Remove model</button></div>
+      <p class="hint" id="status" role="status" aria-live="polite">No model loaded yet. GLB files work best because textures are packaged with the model.</p>
+    </section>
+  </div>
 </main>
-<footer>Forma AI is an independent interface. 3D generation is provided by three.ws Forge; free generation may be rate-limited or temporarily unavailable.</footer>
-<script type="module">
-  const promptBox = document.getElementById("prompt");
-  const button = document.getElementById("generate");
-  const statusBox = document.getElementById("status");
-  const state = document.getElementById("state");
-  const viewer = document.getElementById("viewer");
-  const empty = document.getElementById("empty");
-  const actions = document.getElementById("actions");
-  const download = document.getElementById("download");
-  const openViewer = document.getElementById("openViewer");
-
-  document.querySelectorAll(".example").forEach(btn => {
-    btn.addEventListener("click", () => { promptBox.value = btn.dataset.prompt; });
-  });
-
-  function setStatus(message, label="WORKING") {
-    statusBox.textContent = message;
-    state.textContent = label;
-  }
-
-  button.addEventListener("click", async () => {
-    const prompt = promptBox.value.trim();
-    if (!prompt) {
-      setStatus("Please enter a description first.", "PROMPT NEEDED");
-      promptBox.focus();
-      return;
-    }
-    if (prompt.length > 1000) {
-      setStatus("Please keep your prompt under 1,000 characters.", "TOO LONG");
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Generating…";
-    actions.classList.add("hidden");
-    viewer.classList.add("hidden");
-    empty.classList.remove("hidden");
-    setStatus("Connecting to the free 3D generation service. This can take a few minutes.");
-    try {
-      const { forge } = await import("https://esm.sh/@three-ws/forge");
-      const result = await forge(prompt, {
-        tier: "draft",
-        timeoutMs: 240000,
-        onProgress: (job) => {
-          const phase = job?.status || job?.state || "processing";
-          const percent = Number.isFinite(job?.progress) ? ` · ${job.progress}%` : "";
-          setStatus(`Generating your model: ${phase}${percent}. Please keep this page open.`, "GENERATING");
-        }
-      });
-
-      if (!result || !result.glbUrl) {
-        throw new Error("The service finished without returning a GLB download link.");
-      }
-      viewer.src = result.glbUrl;
-      viewer.classList.remove("hidden");
-      empty.classList.add("hidden");
-      download.href = result.glbUrl;
-      download.download = "forma-ai-model.glb";
-      openViewer.href = result.viewerUrl || result.glbUrl;
-      actions.classList.remove("hidden");
-      setStatus(`Your 3D model is ready. Engine: ${result.backend || "automatic free engine"}.`, "READY");
-    } catch (error) {
-      const message = error?.message || String(error);
-      setStatus(`Generation could not finish: ${message}\n\nIf the provider asks you to sign in, create a free account at three.ws and try again. If the free engine is busy, wait and retry.`, "NOT COMPLETED");
-    } finally {
-      button.disabled = false;
-      button.textContent = "Generate 3D Model";
-    }
-  });
+<footer>Forma AI is an independent project. AI generation is performed by the external Hunyuan3D community demo; model files are previewed locally in your browser.</footer>
+<script>
+  const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
+  const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
+  const actions=document.getElementById('actions'),download=document.getElementById('download'),status=document.getElementById('status'),state=document.getElementById('state');
+  let currentUrl=null;
+  document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{promptBox.value=b.dataset.prompt;promptBox.focus()}));
+  copyButton.addEventListener('click',async()=>{const p=promptBox.value.trim();if(!p){status.textContent='Enter a prompt first.';return}try{await navigator.clipboard.writeText(p);copyButton.textContent='Copied ✓';status.textContent='Prompt copied. Open the free generator and paste it there.'}catch(e){promptBox.select();status.textContent='Select and copy the prompt manually.'}});
+  function clearModel(){if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=null;viewer.removeAttribute('src');viewer.classList.add('hidden');empty.classList.remove('hidden');actions.classList.add('hidden');fileInput.value='';state.textContent='READY';status.textContent='No model loaded yet.'}
+  fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!file.name.toLowerCase().endsWith('.glb')){status.textContent='Please choose a .glb file. GLB keeps textures together.';fileInput.value='';return}if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(file);viewer.src=currentUrl;viewer.classList.remove('hidden');empty.classList.add('hidden');actions.classList.remove('hidden');download.href=currentUrl;download.download=file.name;state.textContent='MODEL LOADED';status.textContent='Loaded '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB. Drag to rotate and scroll to zoom.'});
+  document.getElementById('remove').addEventListener('click',clearModel);
+  window.addEventListener('beforeunload',()=>{if(currentUrl)URL.revokeObjectURL(currentUrl)});
 </script>
 </body>
 </html>
