@@ -1,15 +1,30 @@
+import json
 import os
-import requests
+
 from flask import Flask, render_template, jsonify, request
+from tencentcloud.common import credential
+from tencentcloud.common.exception.tencent_cloud_sdk_exception import TencentCloudSDKException
+from tencentcloud.common.profile.client_profile import ClientProfile
+from tencentcloud.common.profile.http_profile import HttpProfile
+from tencentcloud.hunyuan.v20230901 import hunyuan_client, models
 
 app = Flask(__name__)
-THREE_WS_API = "https://three.ws/api/forge"
-MAX_PROMPT_LENGTH = 1000
+MAX_PROMPT_LENGTH = 1024
 
 
-def api_headers():
-    key = os.getenv("THREE_WS_API_KEY", "").strip()
-    return {"Authorization": f"Bearer {key}", "Accept": "application/json"} if key else None
+def generation_client():
+    secret_id = os.getenv("TENCENTCLOUD_SECRET_ID", "").strip()
+    secret_key = os.getenv("TENCENTCLOUD_SECRET_KEY", "").strip()
+    if not secret_id or not secret_key:
+        return None
+
+    cred = credential.Credential(secret_id, secret_key)
+    http_profile = HttpProfile()
+    http_profile.endpoint = "hunyuan.intl.tencentcloudapi.com"
+    client_profile = ClientProfile()
+    client_profile.httpProfile = http_profile
+    region = os.getenv("TENCENTCLOUD_REGION", "ap-singapore").strip() or "ap-singapore"
+    return hunyuan_client.HunyuanClient(cred, region, client_profile)
 
 
 @app.get("/")
@@ -19,7 +34,11 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify(ok=True, service="Forma AI", generation_configured=bool(os.getenv("THREE_WS_API_KEY", "").strip()))
+    configured = bool(
+        os.getenv("TENCENTCLOUD_SECRET_ID", "").strip()
+        and os.getenv("TENCENTCLOUD_SECRET_KEY", "").strip()
+    )
+    return jsonify(ok=True, service="Forma AI", provider="Tencent HY 3D", generation_configured=configured)
 
 
 @app.post("/api/generate")
@@ -29,74 +48,70 @@ def generate_model():
     if not isinstance(prompt, str):
         return jsonify(error="Prompt must be text."), 400
     prompt = prompt.strip()
-    if len(prompt) < 3:
-        return jsonify(error="Please enter a description with at least 3 characters."), 400
+    if len(prompt) < 1:
+        return jsonify(error="Please enter a description of the 3D object."), 400
     if len(prompt) > MAX_PROMPT_LENGTH:
         return jsonify(error=f"Prompt must be {MAX_PROMPT_LENGTH} characters or fewer."), 400
 
-    headers = api_headers()
-    if not headers:
-        return jsonify(error="Create a free three.ws account and API key, then add it to Render as THREE_WS_API_KEY. The free draft tier does not require a paid provider key."), 503
+    client = generation_client()
+    if not client:
+        return jsonify(error="Tencent HY is not connected yet. Add TENCENTCLOUD_SECRET_ID and TENCENTCLOUD_SECRET_KEY in your Render Environment settings."), 503
 
     try:
-        response = requests.post(
-            THREE_WS_API,
-            json={"prompt": prompt, "tier": "draft", "path": "image", "aspect_ratio": "1:1"},
-            headers=headers,
-            timeout=(10, 90),
-        )
-    except requests.Timeout:
-        return jsonify(error="The 3D service took too long to accept the request. Please try again."), 504
-    except requests.RequestException:
-        app.logger.exception("three.ws generation request failed")
-        return jsonify(error="Could not connect to the 3D generation service. Please try again later."), 502
-
-    if response.status_code == 401:
-        return jsonify(error="The three.ws API key was rejected. Check the key in Render."), 503
-    if response.status_code == 429:
-        return jsonify(error="The free 3D generation limit or queue is busy. Please wait and try again later."), 429
-    if not response.ok:
-        app.logger.warning("three.ws submit HTTP %s: %s", response.status_code, response.text[:500])
-        return jsonify(error="The 3D generation service is temporarily unavailable."), 502
-
-    try:
-        result = response.json()
-    except ValueError:
-        return jsonify(error="The 3D service returned an unreadable response."), 502
-
-    if result.get("status") == "done" and result.get("glb_url"):
-        return jsonify(status="done", glbUrl=result["glb_url"])
-    if result.get("job_id"):
-        return jsonify(status="pending", job=result["job_id"], retryAfter=result.get("retry_after", 5))
-    message = result.get("message") or result.get("error_description") or result.get("error") or "The service did not return a generation job."
-    return jsonify(error=message), 502
+        req = models.SubmitHunyuanTo3DRapidJobRequest()
+        req.from_json_string(json.dumps({
+            "Prompt": prompt,
+            "ResultFormat": "GLB",
+            "EnablePBR": True
+        }))
+        result = client.SubmitHunyuanTo3DRapidJob(req)
+        if not getattr(result, "JobId", None):
+            return jsonify(error="Tencent HY did not return a generation job. Please try again."), 502
+        return jsonify(status="pending", job=result.JobId, retryAfter=8)
+    except TencentCloudSDKException as exc:
+        app.logger.warning("Tencent HY submit failed: %s", exc)
+        return jsonify(error=f"Tencent HY could not start generation: {exc.message}"), 502
+    except Exception:
+        app.logger.exception("Unexpected Tencent HY submit error")
+        return jsonify(error="Could not start 3D generation. Please try again later."), 502
 
 
 @app.get("/api/generate/status")
 def generation_status():
     job = request.args.get("job", "").strip()
-    if not job or len(job) > 1024:
+    if not job or len(job) > 128:
         return jsonify(error="Invalid generation job ID."), 400
-    headers = api_headers()
-    if not headers:
-        return jsonify(error="The THREE_WS_API_KEY setting is missing from Render."), 503
+
+    client = generation_client()
+    if not client:
+        return jsonify(error="Tencent HY credentials are missing from Render."), 503
+
     try:
-        response = requests.get(THREE_WS_API, params={"job": job}, headers=headers, timeout=(10, 45))
-    except requests.RequestException:
+        req = models.QueryHunyuanTo3DRapidJobRequest()
+        req.from_json_string(json.dumps({"JobId": job}))
+        result = client.QueryHunyuanTo3DRapidJob(req)
+        task_status = (getattr(result, "Status", "") or "").upper()
+
+        if task_status == "DONE":
+            files = getattr(result, "ResultFile3Ds", None) or []
+            for model_file in files:
+                model_type = (getattr(model_file, "Type", "") or "").upper()
+                model_url = getattr(model_file, "Url", "") or ""
+                if model_url and (model_type == "GLB" or model_url.lower().split("?")[0].endswith(".glb")):
+                    return jsonify(status="done", glbUrl=model_url)
+            return jsonify(error="Tencent HY finished, but did not return a GLB file. Please try again."), 502
+
+        if task_status == "FAIL":
+            message = getattr(result, "ErrorMessage", "") or "The 3D model could not be generated."
+            return jsonify(error=message), 502
+
+        return jsonify(status="pending", retryAfter=8)
+    except TencentCloudSDKException as exc:
+        app.logger.warning("Tencent HY status check failed: %s", exc)
+        return jsonify(error=f"Could not check the generation status: {exc.message}"), 502
+    except Exception:
+        app.logger.exception("Unexpected Tencent HY status error")
         return jsonify(error="Could not check generation status. Please try again."), 502
-    if response.status_code == 429:
-        return jsonify(status="pending", retryAfter=response.headers.get("Retry-After", "5"))
-    if not response.ok:
-        return jsonify(error="The 3D service could not check this generation."), 502
-    try:
-        result = response.json()
-    except ValueError:
-        return jsonify(error="The 3D service returned an unreadable status."), 502
-    if result.get("status") == "done" and result.get("glb_url"):
-        return jsonify(status="done", glbUrl=result["glb_url"])
-    if result.get("status") == "failed":
-        return jsonify(error=result.get("error") or "The 3D model could not be generated.")
-    return jsonify(status="pending", retryAfter=result.get("retry_after", 5))
 
 
 if __name__ == "__main__":
