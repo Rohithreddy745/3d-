@@ -32,12 +32,12 @@
 <body>
 <header><div class="brand">FORMA <span>AI</span></div><div class="tag">FREE 3D STUDIO</div></header>
 <main>
-  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Use a free hosted open-model demo to generate a 3D asset, then bring its GLB file into Forma AI to inspect and download it.</p></section>
+  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Describe an object and generate a 3D model directly from your Forma AI workspace. The generation engine still needs to be connected before this button can create models.</p></section>
   <div class="layout">
     <section class="card">
       <div class="tag">AI GENERATION</div>
       <h2 style="margin-top:15px">Describe your model</h2>
-      <p class="muted">Prepare a clear prompt, open the hosted Hunyuan3D demo, generate your model there, and download its GLB file.</p>
+      <p class="muted">Write a detailed description of the 3D object you want to create.</p>
       <label for="prompt">Your 3D prompt</label>
       <textarea id="prompt" maxlength="1000" placeholder="A small friendly robot with a smooth white shell, rounded arms, blue glowing eyes, and clean product-design details."></textarea>
       <div class="examples">
@@ -46,18 +46,12 @@
         <button class="chip" data-prompt="A stylized red fox sitting upright, full body, detailed fur, studio asset.">Red fox</button>
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
-      <button class="btn secondary wide" id="copyPrompt" type="button">Copy prompt</button>
-      <a class="btn primary wide" href="https://huggingface.co/spaces/Ktwoailabs/hunyuan3d-2.1-demo" target="_blank" rel="noopener noreferrer">Open free AI 3D generator ↗</a>
-      <div class="steps">
-        <div class="step"><span class="num">1</span><span>Copy your prompt and open the Hunyuan3D community demo.</span></div>
-        <div class="step"><span class="num">2</span><span>Generate the asset and use the demo's file/export control to download a <b>GLB</b> file.</span></div>
-        <div class="step"><span class="num">3</span><span>Return here and upload the GLB to preview it in Forma AI.</span></div>
-      </div>
-      <p class="hint">Free hosted demos can have queues, usage limits, or downtime. Their availability is controlled by the hosting provider. Forma AI does not request payment or store your prompts.</p>
+      <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">The AI generation engine is not connected yet. This button will be enabled when we connect a working 3D model service. No external generator link is used.</p>
     </section>
     <section class="card">
-      <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Upload a generated GLB to view it here.</p></div><span class="status" id="state">READY</span></div>
-      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Generate a model with the free hosted demo, then upload its GLB file below.</div></div>
+      <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
+      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Once the AI generation engine is connected, generated models can appear here. You can also upload an existing GLB below.</div></div>
       <model-viewer id="viewer" class="hidden" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" ar></model-viewer>
       <label class="upload" for="modelFile">Choose a 3D model (.glb)<input id="modelFile" type="file" accept=".glb,model/gltf-binary" style="display:block;margin-top:9px;width:100%"></label>
       <div class="actions hidden" id="actions"><a class="btn secondary" id="download" download="forma-ai-model.glb">Download GLB</a><button class="btn secondary" id="remove" type="button">Remove model</button></div>
@@ -65,14 +59,14 @@
     </section>
   </div>
 </main>
-<footer>Forma AI is an independent project. AI generation is performed by the external Hunyuan3D community demo; model files are previewed locally in your browser.</footer>
+<footer>Forma AI previews GLB files locally in your browser. Direct AI generation will be available after a 3D generation engine is connected.</footer>
 <script>
   const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
   const actions=document.getElementById('actions'),download=document.getElementById('download'),status=document.getElementById('status'),state=document.getElementById('state');
   let currentUrl=null;
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{promptBox.value=b.dataset.prompt;promptBox.focus()}));
-  copyButton.addEventListener('click',async()=>{const p=promptBox.value.trim();if(!p){status.textContent='Enter a prompt first.';return}try{await navigator.clipboard.writeText(p);copyButton.textContent='Copied ✓';status.textContent='Prompt copied. Open the free generator and paste it there.'}catch(e){promptBox.select();status.textContent='Select and copy the prompt manually.'}});
+  document.getElementById('generate').addEventListener('click',()=>{const p=promptBox.value.trim();const notice=document.getElementById('generationNotice');notice.textContent=p?'Your prompt is ready, but the AI 3D generation engine has not been connected yet.':'Please enter a prompt first.';});
   function clearModel(){if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=null;viewer.removeAttribute('src');viewer.classList.add('hidden');empty.classList.remove('hidden');actions.classList.add('hidden');fileInput.value='';state.textContent='READY';status.textContent='No model loaded yet.'}
   fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!file.name.toLowerCase().endsWith('.glb')){status.textContent='Please choose a .glb file. GLB keeps textures together.';fileInput.value='';return}if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(file);viewer.src=currentUrl;viewer.classList.remove('hidden');empty.classList.add('hidden');actions.classList.remove('hidden');download.href=currentUrl;download.download=file.name;state.textContent='MODEL LOADED';status.textContent='Loaded '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB. Drag to rotate and scroll to zoom.'});
   document.getElementById('remove').addEventListener('click',clearModel);
