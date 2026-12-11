@@ -1,13 +1,23 @@
 import os
-import re
 import requests
 from flask import Flask, render_template, jsonify, request
 
 app = Flask(__name__)
 
-ENGINE_URL = "https://three.ws/api/3d/generate"
+THREE_WS_API = "https://three.ws/api/forge"
 MAX_PROMPT_LENGTH = 1000
-REQUEST_TIMEOUT = (10, 300)
+REQUEST_TIMEOUT = (10, 120)
+
+
+def three_ws_headers():
+    api_key = os.getenv("THREE_WS_API_KEY", "").strip()
+    if not api_key:
+        return None
+    return {
+        "Authorization": f"Bearer {api_key}",
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }
 
 
 @app.get("/")
@@ -17,7 +27,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify(ok=True, service="Forma AI", engine="three.ws free 3D lane")
+    return jsonify(ok=True, service="Forma AI", generation_configured=bool(os.getenv("THREE_WS_API_KEY", "").strip()))
 
 
 @app.post("/api/generate")
@@ -33,23 +43,29 @@ def generate_model():
     if len(prompt) > MAX_PROMPT_LENGTH:
         return jsonify(error=f"Prompt must be {MAX_PROMPT_LENGTH} characters or fewer."), 400
 
+    headers = three_ws_headers()
+    if not headers:
+        return jsonify(error="One setup step is left: create a free three.ws account, make an API key, and add it to Render as THREE_WS_API_KEY. Your key stays on the server."), 503
+
     try:
         response = requests.post(
-            ENGINE_URL,
-            json={"prompt": prompt},
-            headers={"Accept": "application/json"},
+            THREE_WS_API,
+            json={"prompt": prompt, "tier": "draft", "path": "image", "aspect_ratio": "1:1"},
+            headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
     except requests.Timeout:
-        return jsonify(error="The 3D service took too long to respond. The generation may still be processing; wait a moment before trying again."), 504
+        return jsonify(error="The 3D service took too long to respond. Wait a little before trying again."), 504
     except requests.RequestException:
-        app.logger.exception("Could not reach the 3D generation service")
+        app.logger.exception("Could not reach the three.ws generation service")
         return jsonify(error="Could not connect to the 3D generation service. Please try again later."), 502
 
+    if response.status_code == 401:
+        return jsonify(error="The three.ws API key was not accepted. Check the key in your Render environment variables."), 503
     if response.status_code == 429:
-        return jsonify(error="The free 3D generation lane is busy. Please wait a little and try again."), 429
+        return jsonify(error="The shared free generation service is busy. Please wait and try again."), 429
     if not response.ok:
-        app.logger.warning("3D service returned HTTP %s: %s", response.status_code, response.text[:500])
+        app.logger.warning("three.ws returned HTTP %s: %s", response.status_code, response.text[:500])
         return jsonify(error="The 3D generation service is temporarily unavailable. Please try again."), 502
 
     try:
@@ -57,31 +73,30 @@ def generate_model():
     except ValueError:
         return jsonify(error="The 3D service returned an unreadable response."), 502
 
-    status = result.get("status")
-    if status == "done" and result.get("glbUrl"):
-        return jsonify(status="done", glbUrl=result["glbUrl"], viewerUrl=result.get("viewerUrl"))
-    if status == "pending" and result.get("job"):
-        return jsonify(status="pending", job=result["job"], retryAfter=result.get("retryAfter", 5))
-    if status in ("error", "failed"):
-        return jsonify(error=result.get("error", "The 3D model could not be generated. Try a simpler prompt.")), 502
-
-    app.logger.warning("Unexpected 3D service response: %s", str(result)[:500])
-    return jsonify(error="The 3D service returned an unexpected response. Please try again."), 502
+    if result.get("status") == "done" and result.get("glb_url"):
+        return jsonify(status="done", glbUrl=result["glb_url"])
+    if result.get("job_id"):
+        return jsonify(status="pending", job=result["job_id"])
+    message = result.get("message") or result.get("error") or "The 3D service did not return a generation job."
+    return jsonify(error=message), 502
 
 
 @app.get("/api/generate/status")
 def generation_status():
-    job = request.args.get("job", "")
-    title = request.args.get("title", "")
-    if not job or len(job) > 4000 or not re.fullmatch(r"[A-Za-z0-9._~-]+", job):
+    job = request.args.get("job", "").strip()
+    if not job or len(job) > 300:
         return jsonify(error="Invalid generation job ID."), 400
+
+    headers = three_ws_headers()
+    if not headers:
+        return jsonify(error="The THREE_WS_API_KEY setting is missing from Render."), 503
 
     try:
         response = requests.get(
-            ENGINE_URL,
-            params={"job": job, "title": title[:MAX_PROMPT_LENGTH]},
-            headers={"Accept": "application/json"},
-            timeout=(10, 60),
+            THREE_WS_API,
+            params={"job": job},
+            headers=headers,
+            timeout=(10, 45),
         )
     except requests.RequestException:
         return jsonify(error="Could not check generation status. Please try again."), 502
@@ -95,11 +110,11 @@ def generation_status():
     except ValueError:
         return jsonify(error="The 3D service returned an unreadable status."), 502
 
-    if result.get("status") == "done" and result.get("glbUrl"):
-        return jsonify(status="done", glbUrl=result["glbUrl"], viewerUrl=result.get("viewerUrl"))
-    if result.get("status") in ("error", "failed"):
-        return jsonify(error=result.get("error", "The 3D model could not be generated."))
-    return jsonify(status="pending", retryAfter=result.get("retryAfter", 5))
+    if result.get("status") == "done" and result.get("glb_url"):
+        return jsonify(status="done", glbUrl=result["glb_url"])
+    if result.get("status") == "failed":
+        return jsonify(error=result.get("error") or "The 3D model could not be generated.")
+    return jsonify(status="pending", retryAfter=result.get("retry_after", 5))
 
 
 if __name__ == "__main__":
