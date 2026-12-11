@@ -1,16 +1,6 @@
 services:
   - type: web
-    name: forma-ai-3d-generator
+    name: forma-ai-free
     runtime: python
-    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
-    envVars:
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: MESHY_API_KEY
-        sync: false
-      - key: OPENAI_IMAGE_MODEL
-        value: gpt-image-2.6-flare
-      - key: OPENAI_TEXT_MODEL
-        value: gpt-4.1-mini
