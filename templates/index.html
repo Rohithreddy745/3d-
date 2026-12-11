@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b14">
-  <title>Forma AI — Free 3D Studio</title>
+  <title>Forma AI — 3D Studio</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#090b14;--panel:#121827;--line:#28344b;--muted:#9ba9c0;--text:#f5f7ff;--accent:#9b8cff;--cyan:#65d9e8}
@@ -30,14 +30,14 @@
   </style>
 </head>
 <body>
-<header><div class="brand">FORMA <span>AI</span></div><div class="tag">FREE 3D STUDIO</div></header>
+<header><div class="brand">FORMA <span>AI</span></div><div class="tag">AWS GPU 3D STUDIO</div></header>
 <main>
-  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Describe an object and generate a downloadable 3D model directly from your Forma AI workspace using Tencent HY 3D with its free trial quota.</p></section>
+  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Describe an object and generate a downloadable 3D model using the TRELLIS text-to-3D model running on your AWS GPU server.</p></section>
   <div class="layout">
     <section class="card">
-      <div class="tag">AI GENERATION</div>
+      <div class="tag">AWS GPU GENERATION</div>
       <h2 style="margin-top:15px">Describe your model</h2>
-      <p class="muted">Describe your 3D object in up to 200 characters. Tencent HY 3D Rapid supports text-to-3D and GLB output.</p>
+      <p class="muted">Describe your 3D object in up to 200 characters. Forma AI sends your prompt to your private AWS GPU service and creates a GLB model.</p>
       <label for="prompt">Your 3D prompt</label>
       <textarea id="prompt" maxlength="200" placeholder="A small friendly robot with a smooth white shell, rounded arms, blue glowing eyes, and clean product-design details."></textarea>
       <div class="examples">
@@ -47,7 +47,7 @@
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
       <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
-      <p class="hint" id="generationNotice" role="status" aria-live="polite">Generation uses Tencent HY 3D. Connect your Tencent Cloud Secret ID and Secret Key in Render. Tencent Cloud account credentials and an enabled HY 3D service are required. Check your account pricing before generating.</p>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">Your AWS GPU server must be running and connected in Render before generation can start. GPU usage may incur AWS charges.</p>
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
@@ -59,43 +59,41 @@
     </section>
   </div>
 </main>
-<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses Tencent HY 3D. Tencent Cloud may charge for API usage depending on your account and region. Check pricing before generating.</footer>
+<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation runs on your AWS GPU server. Generated GLB files are stored in your private S3 bucket and downloaded using temporary secure links.</footer>
 <script>
-  const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
+  const promptBox=document.getElementById('prompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
   const actions=document.getElementById('actions'),download=document.getElementById('download'),status=document.getElementById('status'),state=document.getElementById('state');
   let currentUrl=null;
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{promptBox.value=b.dataset.prompt;promptBox.focus()}));
   const generateButton=document.getElementById('generate');
   const notice=document.getElementById('generationNotice');
-  let pollTimer=null;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function pollGeneration(job,prompt){
-    const deadline=Date.now()+12*60*1000;
+  async function pollGeneration(job){
+    const deadline=Date.now()+15*60*1000;
     while(Date.now()<deadline){
-      await wait(4000);
-      const response=await fetch('/api/generate/status?job='+encodeURIComponent(job)+'&title='+encodeURIComponent(prompt));
+      await wait(5000);
+      const response=await fetch('/api/generate/status?job='+encodeURIComponent(job));
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||'Could not check generation status.');
       if(data.status==='done'&&data.glbUrl)return data;
-      const seconds=Math.min(30,Math.max(3,Number(data.retryAfter)||5));
-      notice.textContent='Your 3D model is being generated. Checking again in '+seconds+' seconds…';
-      await wait(seconds*1000-4000>0?seconds*1000-4000:0);
+      const seconds=Math.min(30,Math.max(5,Number(data.retryAfter)||10));
+      notice.textContent='Your model is being generated on the AWS GPU. Checking again shortly…';
+      await wait(Math.max(0,seconds*1000-5000));
     }
-    throw new Error('Generation is taking longer than expected. Please wait and check again before starting another request.');
+    throw new Error('Generation is taking longer than expected. Please check again before starting another request.');
   }
   generateButton.addEventListener('click',async()=>{
     const prompt=promptBox.value.trim();
     if(!prompt){notice.textContent='Please enter a prompt first.';promptBox.focus();return;}
-    if(pollTimer)clearTimeout(pollTimer);
     generateButton.disabled=true;generateButton.textContent='Generating…';state.textContent='GENERATING';
-    notice.textContent='Sending your prompt to the free 3D generation service…';
+    notice.textContent='Sending your prompt to the AWS GPU service…';
     try{
       const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||'Generation request failed.');
-      const result=data.status==='done'?data:await pollGeneration(data.job,prompt);
-      if(!result.glbUrl||!result.glbUrl.startsWith('https://'))throw new Error('The generation service returned an invalid model link.');
+      const result=data.status==='done'?data:await pollGeneration(data.job);
+      if(!result.glbUrl||!result.glbUrl.startsWith('https://'))throw new Error('The AWS service returned an invalid model link.');
       if(currentUrl)URL.revokeObjectURL(currentUrl);
       currentUrl=null;viewer.src=result.glbUrl;viewer.classList.remove('hidden');empty.classList.add('hidden');
       actions.classList.remove('hidden');download.href=result.glbUrl;download.download='forma-ai-model.glb';
