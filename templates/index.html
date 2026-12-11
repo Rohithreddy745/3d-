@@ -47,7 +47,7 @@
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
       <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
-      <p class="hint" id="generationNotice" role="status" aria-live="polite">Free draft generation uses a shared GPU service with no API key. Requests may queue or be rate-limited when the free lane is busy.</p>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">Free draft generation uses three.ws. A free three.ws account API key is required; requests may queue and the free allowance is limited.</p>
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
@@ -59,7 +59,7 @@
     </section>
   </div>
 </main>
-<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses the three.ws free draft lane. Availability and rate limits apply.</footer>
+<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses the three.ws free draft API. A free three.ws account/API key is required; daily/hourly limits apply.</footer>
 <script>
   const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
@@ -71,7 +71,7 @@
   let pollTimer=null;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function pollGeneration(job,prompt){
-    const deadline=Date.now()+8*60*1000;
+    const deadline=Date.now()+12*60*1000;
     while(Date.now()<deadline){
       await wait(4000);
       const response=await fetch('/api/generate/status?job='+encodeURIComponent(job)+'&title='+encodeURIComponent(prompt));
