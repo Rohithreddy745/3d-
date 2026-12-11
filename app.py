@@ -62,8 +62,7 @@ def generate_model():
         req.from_json_string(json.dumps({
             "Prompt": prompt,
             "ResultFormat": "GLB",
-            "EnablePBR": True,
-            "ResultFormat": "GLB"
+            "EnablePBR": True
         }))
         result = client.SubmitHunyuanTo3DRapidJob(req)
         if not getattr(result, "JobId", None):
