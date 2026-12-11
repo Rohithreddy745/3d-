@@ -37,9 +37,9 @@
     <section class="card">
       <div class="tag">AI GENERATION</div>
       <h2 style="margin-top:15px">Describe your model</h2>
-      <p class="muted">Write a detailed description of the 3D object you want to create.</p>
+      <p class="muted">Describe your 3D object in up to 200 characters. Tencent HY 3D Rapid supports text-to-3D and GLB output.</p>
       <label for="prompt">Your 3D prompt</label>
-      <textarea id="prompt" maxlength="1024" placeholder="A small friendly robot with a smooth white shell, rounded arms, blue glowing eyes, and clean product-design details."></textarea>
+      <textarea id="prompt" maxlength="200" placeholder="A small friendly robot with a smooth white shell, rounded arms, blue glowing eyes, and clean product-design details."></textarea>
       <div class="examples">
         <button class="chip" data-prompt="A friendly small robot, smooth white ceramic shell, blue glowing eyes, rounded limbs.">Friendly robot</button>
         <button class="chip" data-prompt="A futuristic sports car, metallic blue body, aerodynamic shape, detailed wheels.">Sports car</button>
@@ -47,7 +47,7 @@
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
       <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
-      <p class="hint" id="generationNotice" role="status" aria-live="polite">Generation uses Tencent HY 3D. Connect your Tencent Cloud Secret ID and Secret Key in Render. Free trial credits are limited.</p>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">Generation uses Tencent HY 3D. Connect your Tencent Cloud Secret ID and Secret Key in Render. Tencent Cloud account credentials and an enabled HY 3D service are required. Check your account pricing before generating.</p>
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
@@ -59,7 +59,7 @@
     </section>
   </div>
 </main>
-<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses Tencent HY 3D. Free trial credits are limited; no paid usage is enabled automatically by this app.</footer>
+<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses Tencent HY 3D. Tencent Cloud may charge for API usage depending on your account and region. Check pricing before generating.</footer>
 <script>
   const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
