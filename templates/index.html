@@ -51,7 +51,7 @@
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
-      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Once the AI generation engine is connected, generated models can appear here. You can also upload an existing GLB below.</div></div>
+      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Generated models appear here after processing. You can also upload an existing GLB below.</div></div>
       <model-viewer id="viewer" class="hidden" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" ar></model-viewer>
       <label class="upload" for="modelFile">Choose a 3D model (.glb)<input id="modelFile" type="file" accept=".glb,model/gltf-binary" style="display:block;margin-top:9px;width:100%"></label>
       <div class="actions hidden" id="actions"><a class="btn secondary" id="download" download="forma-ai-model.glb">Download GLB</a><button class="btn secondary" id="remove" type="button">Remove model</button></div>
