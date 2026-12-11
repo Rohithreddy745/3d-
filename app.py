@@ -20,10 +20,10 @@ def generation_client():
 
     cred = credential.Credential(secret_id, secret_key)
     http_profile = HttpProfile()
-    http_profile.endpoint = "ai3d.tencentcloudapi.com"
+    http_profile.endpoint = "hunyuan.intl.tencentcloudapi.com"
     client_profile = ClientProfile()
     client_profile.httpProfile = http_profile
-    region = os.getenv("TENCENTCLOUD_REGION", "ap-guangzhou").strip() or "ap-singapore"
+    region = os.getenv("TENCENTCLOUD_REGION", "ap-singapore").strip() or "ap-singapore"
     return hunyuan_client.HunyuanClient(cred, region, client_profile)
 
 
