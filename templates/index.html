@@ -32,7 +32,7 @@
 <body>
 <header><div class="brand">FORMA <span>AI</span></div><div class="tag">FREE 3D STUDIO</div></header>
 <main>
-  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Describe an object and generate a 3D model directly from your Forma AI workspace. The generation engine still needs to be connected before this button can create models.</p></section>
+  <section class="hero"><div class="eyebrow">Create · Preview · Export</div><h1>Your ideas, in three dimensions.</h1><p>Describe an object and generate a downloadable 3D model directly from your Forma AI workspace using a free shared generation service.</p></section>
   <div class="layout">
     <section class="card">
       <div class="tag">AI GENERATION</div>
@@ -47,11 +47,11 @@
         <button class="chip" data-prompt="A medieval treasure chest made of carved oak with brass corners and a detailed lock.">Treasure chest</button>
       </div>
       <button class="btn primary wide" id="generate" type="button">Generate 3D model</button>
-      <p class="hint" id="generationNotice" role="status" aria-live="polite">The AI generation engine is not connected yet. This button will be enabled when we connect a working 3D model service. No external generator link is used.</p>
+      <p class="hint" id="generationNotice" role="status" aria-live="polite">Free draft generation uses three.ws. A free three.ws account API key is required; requests may queue and the free allowance is limited.</p>
     </section>
     <section class="card">
       <div class="viewer-head"><div><h2>Your 3D workspace</h2><p class="muted" style="margin:3px 0 0">Your generated 3D model will appear here.</p></div><span class="status" id="state">READY</span></div>
-      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Once the AI generation engine is connected, generated models can appear here. You can also upload an existing GLB below.</div></div>
+      <div class="empty" id="empty"><div><strong>Your model preview appears here</strong>Generated models appear here after processing. You can also upload an existing GLB below.</div></div>
       <model-viewer id="viewer" class="hidden" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" ar></model-viewer>
       <label class="upload" for="modelFile">Choose a 3D model (.glb)<input id="modelFile" type="file" accept=".glb,model/gltf-binary" style="display:block;margin-top:9px;width:100%"></label>
       <div class="actions hidden" id="actions"><a class="btn secondary" id="download" download="forma-ai-model.glb">Download GLB</a><button class="btn secondary" id="remove" type="button">Remove model</button></div>
@@ -59,14 +59,57 @@
     </section>
   </div>
 </main>
-<footer>Forma AI previews GLB files locally in your browser. Direct AI generation will be available after a 3D generation engine is connected.</footer>
+<footer>Forma AI previews GLB files locally in your browser. AI text-to-3D generation uses the three.ws free draft API. A free three.ws account/API key is required; daily/hourly limits apply.</footer>
 <script>
   const promptBox=document.getElementById('prompt'),copyButton=document.getElementById('copyPrompt');
   const fileInput=document.getElementById('modelFile'),viewer=document.getElementById('viewer'),empty=document.getElementById('empty');
   const actions=document.getElementById('actions'),download=document.getElementById('download'),status=document.getElementById('status'),state=document.getElementById('state');
   let currentUrl=null;
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{promptBox.value=b.dataset.prompt;promptBox.focus()}));
-  document.getElementById('generate').addEventListener('click',()=>{const p=promptBox.value.trim();const notice=document.getElementById('generationNotice');notice.textContent=p?'Your prompt is ready, but the AI 3D generation engine has not been connected yet.':'Please enter a prompt first.';});
+  const generateButton=document.getElementById('generate');
+  const notice=document.getElementById('generationNotice');
+  let pollTimer=null;
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function pollGeneration(job,prompt){
+    const deadline=Date.now()+12*60*1000;
+    while(Date.now()<deadline){
+      await wait(4000);
+      const response=await fetch('/api/generate/status?job='+encodeURIComponent(job)+'&title='+encodeURIComponent(prompt));
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Could not check generation status.');
+      if(data.status==='done'&&data.glbUrl)return data;
+      const seconds=Math.min(30,Math.max(3,Number(data.retryAfter)||5));
+      notice.textContent='Your 3D model is being generated. Checking again in '+seconds+' seconds…';
+      await wait(seconds*1000-4000>0?seconds*1000-4000:0);
+    }
+    throw new Error('Generation is taking longer than expected. Please wait and check again before starting another request.');
+  }
+  generateButton.addEventListener('click',async()=>{
+    const prompt=promptBox.value.trim();
+    if(!prompt){notice.textContent='Please enter a prompt first.';promptBox.focus();return;}
+    if(pollTimer)clearTimeout(pollTimer);
+    generateButton.disabled=true;generateButton.textContent='Generating…';state.textContent='GENERATING';
+    notice.textContent='Sending your prompt to the free 3D generation service…';
+    try{
+      const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Generation request failed.');
+      const result=data.status==='done'?data:await pollGeneration(data.job,prompt);
+      if(!result.glbUrl||!result.glbUrl.startsWith('https://'))throw new Error('The generation service returned an invalid model link.');
+      if(currentUrl)URL.revokeObjectURL(currentUrl);
+      currentUrl=null;viewer.src=result.glbUrl;viewer.classList.remove('hidden');empty.classList.add('hidden');
+      actions.classList.remove('hidden');download.href=result.glbUrl;download.download='forma-ai-model.glb';
+      download.target='_blank';download.rel='noopener';
+      fileInput.value='';state.textContent='MODEL READY';
+      status.textContent='Your AI-generated model is ready. Drag to rotate and scroll to zoom.';
+      notice.textContent='Model generated successfully. Use Download GLB to save it.';
+    }catch(error){
+      notice.textContent=error.message||'Something went wrong. Please try again.';
+      state.textContent='READY';
+    }finally{
+      generateButton.disabled=false;generateButton.textContent='Generate 3D model';
+    }
+  });
   function clearModel(){if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=null;viewer.removeAttribute('src');viewer.classList.add('hidden');empty.classList.remove('hidden');actions.classList.add('hidden');fileInput.value='';state.textContent='READY';status.textContent='No model loaded yet.'}
   fileInput.addEventListener('change',()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!file.name.toLowerCase().endsWith('.glb')){status.textContent='Please choose a .glb file. GLB keeps textures together.';fileInput.value='';return}if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(file);viewer.src=currentUrl;viewer.classList.remove('hidden');empty.classList.add('hidden');actions.classList.remove('hidden');download.href=currentUrl;download.download=file.name;state.textContent='MODEL LOADED';status.textContent='Loaded '+file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB. Drag to rotate and scroll to zoom.'});
   document.getElementById('remove').addEventListener('click',clearModel);
